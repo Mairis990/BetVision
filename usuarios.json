@@ -1,0 +1,37 @@
+{
+    "Alejandra Gold": {
+        "password": "alejandra0507.",
+        "saldo": 0,
+        "premium": false,
+        "historial": [],
+        "apostado": 0
+    },
+    "Maira GOLD": {
+        "password": "maira0507.",
+        "saldo": 235000,
+        "premium": true,
+        "historial": [
+            {
+                "evento": "\u00bfEl precio del Ethereum aumentar\u00e1 un 20% en el pr\u00f3ximo trimestre?",
+                "tipo": "S\u00ed",
+                "monto": 80000,
+                "resultado": "\ud83c\udfc6 Gan\u00f3 +$105.800"
+            }
+        ],
+        "apostado": 80000
+    },
+    "Camilo": {
+        "password": "camilo0507.",
+        "saldo": 365000,
+        "premium": false,
+        "historial": [
+            {
+                "evento": "\u00bfEl precio del Ethereum aumentar\u00e1 un 20% en el pr\u00f3ximo trimestre?",
+                "tipo": "No",
+                "monto": 35000,
+                "resultado": "\u274c Perdi\u00f3"
+            }
+        ],
+        "apostado": 35000
+    }
+}
