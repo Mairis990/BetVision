@@ -1,3 +1,4 @@
+%%writefile app.py
 import streamlit as st
 import json
 import os
@@ -163,6 +164,95 @@ html, body, [data-testid="stApp"] {
 .dot { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.1); border:1px solid rgba(255,215,0,0.2); }
 .dot-active { background:var(--gold); box-shadow:0 0 8px rgba(255,215,0,0.6); width:24px; border-radius:4px; }
 .stRadio > div > label { background:rgba(255,255,255,0.03) !important; border:1px solid rgba(255,215,0,0.1) !important; border-radius:8px !important; padding:0.4rem 0.8rem !important; color:var(--text) !important; }
+/* ── LIVE CHAT ───────────────────────────────────── */
+.livechat-wrap {
+    width: 100%;
+    margin: 0.6rem 0 0.2rem;
+}
+.livechat-label {
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.livechat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00E676;
+    box-shadow: 0 0 6px rgba(0,230,118,0.8);
+    animation: pulse-dot 1.4s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+}
+.livechat-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 200px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    padding-right: 4px;
+}
+.livechat-feed::-webkit-scrollbar {
+    width: 3px;
+}
+.livechat-feed::-webkit-scrollbar-track {
+    background: transparent;
+}
+.livechat-feed::-webkit-scrollbar-thumb {
+    background: rgba(123,47,190,0.4);
+    border-radius: 2px;
+}
+.chat-msg {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    line-height: 1.35;
+    max-width: 100%;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: slideUp 0.35s ease-out;
+    border: 1px solid transparent;
+    width: fit-content;
+}
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.msg-sistema {
+    background: rgba(255,215,0,0.07);
+    border-color: rgba(255,215,0,0.15);
+    color: #C8A800;
+}
+.msg-sistema .msg-icon { color: #FFD700; font-size: 0.8rem; }
+.msg-ia {
+    background: rgba(123,47,190,0.12);
+    border-color: rgba(168,85,247,0.2);
+    color: #C084FC;
+}
+.msg-ia .msg-icon { font-size: 0.8rem; }
+.msg-usuario {
+    background: rgba(255,255,255,0.04);
+    border-color: rgba(255,255,255,0.07);
+    color: #A0A0B8;
+}
+.msg-nombre {
+    color: #7B8CDE;
+    font-weight: 700;
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -174,6 +264,189 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 
 def get_groq_client():
     return Groq(api_key=GROQ_API_KEY)
+
+# ── FRASES IA POR CATEGORÍA ──────────────────────────
+import random
+import datetime
+
+_FRASES_IA = {
+    "Deportes": [
+        "uy le están metiendo mucha plata a ese equipo parce 👀",
+        "el SÍ tá ganando pero eso puede voltear como pantalla de bus 😭",
+        "esa hinchada apostando con el corazón, no con la cabeza jaja",
+        "parcero ese marcador tá más incierto que examen sin estudiar 💀",
+        "hay gente entrando duro al No, saben algo que nosotros no? 👀",
+        "ese pozo se calentó más rápido que arepa en tiesto 🔥",
+    ],
+    "Criptomonedas": [
+        "ese crypto tá más volátil que novio celoso 😭",
+        "jmm el mercado indeciso como colombiano en buffet 💀",
+        "los que apostaron al Sí rezando duro ahorita jajaja",
+        "uy ese Bitcoin haciendo de las suyas otra vez 📉",
+        "hay holders apostando al No, eso es sospechoso parcero 👀",
+        "el pozo subiendo más rápido que las criptos en bull run 🚀",
+    ],
+    "Política": [
+        "el No tá quieto como candidato en debate 💀",
+        "uy hay gente apostando duro al Sí, tienen info? 👀",
+        "ese mercado político más enredao que Colombia misma jaja",
+        "parcero la gente le cree demasiado a las encuestas 😭",
+        "jmm eso puede voltear más fácil que gobierno colombiano 🤣",
+        "el chat anda confiado hoy, vamos a ver pues 👀",
+    ],
+    "Tecnología": [
+        "Apple haciendo suspenso otra vez como siempre jaja 📱",
+        "la gente apostando al Sí más fe que en San Judas 😭",
+        "uy ese mercado tech indeciso parcero 👀",
+        "jmm los de No saben algo, tá raro eso 🤔",
+        "el pozo de tech siempre el más caliente del chat 🔥",
+        "apostando a la tecnología como si fuera lotería jaja",
+    ],
+    "Cultura": [
+        "uy la gente apostando al favorito sin pensarlo jajaja 😭",
+        "ese evento cultural más impredecible que novela colombiana 💀",
+        "jmm el chat confiado hoy, ojalá no salga la sorpresa 👀",
+        "parcero nadie sabe nada y todos apuestan, clásico 🤣",
+        "el No entrando callado callado... sospechoso 👀",
+        "ese pozo creciendo bonito como finca en mayo 🌿",
+    ],
+    "General": [
+        "uy le tienen demasiada fe al Sí parcero 👀",
+        "ese mercado se calentó JAJA",
+        "hay gente entrando duro al No 😭",
+        "uy papi esa apuesta estuvo agresiva",
+        "el chat anda confiado hoy 👀",
+        "jmm eso puede voltear fácil 💀",
+        "ese pozo subiendo bonito parcero 🔥",
+        "la gente apostando con el corazón jaja 😭",
+    ]
+}
+
+_RESPUESTAS_SI = [
+    "al SÍ? valiente parcero 🫡",
+    "confiado en el Sí, a ver si les sale jaja 👀",
+    "uy apostando al Sí duro, fe ciega 😭",
+    "al Sí? ojalá no salga el No sorpresa 💀",
+    "le entró al Sí sin dudar, respeto 🔥",
+]
+
+_RESPUESTAS_NO = [
+    "al No? interesante movida parcero 🤔",
+    "uy contracorriente apostando al No, arriesgado 👀",
+    "al No? si gana ese sí está sabroso 🔥",
+    "la contraria parcero, jugando diferente 😏",
+    "al No entrando callado callado... 👀",
+]
+
+def _hora_corta():
+    return datetime.datetime.now().strftime("%H:%M")
+
+def groq_comentario_ia(titulo_evento, categoria, contexto_chat):
+    try:
+        client = get_groq_client()
+        prompt = f"""Eres un comentarista colombiano pilas y chistoso de una plataforma de apuestas llamada BetVision.
+Evento actual: "{titulo_evento}" (categoría: {categoria})
+Actividad reciente del chat: {contexto_chat}
+Tu tarea: escribe UN solo comentario corto (máximo 12 palabras) sobre lo que está pasando en las apuestas.
+Usa jerga colombiana suave: parcero, uy, jmm, papi, parce, duro, bacano, etc.
+Puedes usar 1 emoji máximo.
+NO uses signos de exclamación exagerados.
+NO repitas frases del contexto.
+Responde SOLO el comentario, sin comillas ni explicaciones."""
+        r = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.9,
+            max_tokens=40
+        )
+        texto = r.choices[0].message.content.strip().strip('"\'')
+        return texto[:80]
+    except:
+        categoria_key = categoria if categoria in _FRASES_IA else "General"
+        return random.choice(_FRASES_IA[categoria_key])
+
+def agregar_mensaje_chat(eventos_actuales, titulo_evento, tipo, autor, texto):
+    for ev in eventos_actuales:
+        if ev["titulo"] == titulo_evento:
+            if "chat" not in ev:
+                ev["chat"] = []
+            ev["chat"].append({
+                "tipo":  tipo,
+                "autor": autor,
+                "texto": texto,
+                "hora":  _hora_corta()
+            })
+            if len(ev["chat"]) > 25:
+                ev["chat"] = ev["chat"][-25:]
+            break
+    guardar_eventos(eventos_actuales)
+
+def debe_intervenir_ia(chat_msgs):
+    if len(chat_msgs) < 3:
+        return False
+    msgs_recientes = chat_msgs[-3:]
+    ia_reciente = any(m["tipo"] == "ia" for m in msgs_recientes)
+    if ia_reciente:
+        return False
+    desde_ultima_ia = 0
+    for m in reversed(chat_msgs):
+        if m["tipo"] == "ia":
+            break
+        desde_ultima_ia += 1
+    umbral = random.randint(4, 6)
+    return desde_ultima_ia >= umbral
+
+def render_live_chat(evento_data, eventos_actuales, usuario_actual):
+    titulo    = evento_data["titulo"]
+    categoria = evento_data.get("categoria", "General")
+    chat_msgs = evento_data.get("chat", [])
+
+    st.markdown("""
+    <div class="livechat-wrap">
+        <div class="livechat-label">
+            <div class="livechat-dot"></div>
+            En vivo · Chat del evento
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if chat_msgs:
+        ultimos   = chat_msgs[-6:]
+        feed_html = '<div class="livechat-feed">'
+        for msg in ultimos:
+            hora  = msg.get("hora", "")
+            texto = msg["texto"]
+            tipo  = msg["tipo"]
+            if tipo == "sistema":
+                feed_html += f'<div class="chat-msg msg-sistema"><span class="msg-icon">🔥</span><span>{texto}</span><span style="font-size:0.62rem;color:rgba(200,168,0,0.4);margin-left:auto;padding-left:8px">{hora}</span></div>'
+            elif tipo == "ia":
+                feed_html += f'<div class="chat-msg msg-ia"><span class="msg-icon">🤖</span><span>{texto}</span><span style="font-size:0.62rem;color:rgba(192,132,252,0.4);margin-left:auto;padding-left:8px">{hora}</span></div>'
+            elif tipo == "usuario":
+                autor = msg.get("autor", "?")
+                feed_html += f'<div class="chat-msg msg-usuario"><span class="msg-nombre">{autor[:12]}</span><span>{texto}</span><span style="font-size:0.62rem;color:rgba(160,160,184,0.3);margin-left:auto;padding-left:8px">{hora}</span></div>'
+        feed_html += '</div>'
+        st.markdown(feed_html, unsafe_allow_html=True)
+    else:
+        st.markdown('<div style="font-size:0.72rem;color:#3a3a5a;font-style:italic;padding:4px 0 6px">Sé el primero en apostar y activar el chat 👀</div>', unsafe_allow_html=True)
+
+    col_input, col_send = st.columns([4, 1])
+    with col_input:
+        mini_msg = st.text_input("", placeholder="Manda un mini mensaje...",
+                                 key=f"mini_msg_{titulo}",
+                                 label_visibility="collapsed", max_chars=60)
+    with col_send:
+        if st.button("➤", key=f"send_msg_{titulo}", use_container_width=True):
+            if mini_msg.strip():
+                agregar_mensaje_chat(eventos_actuales, titulo, "usuario", usuario_actual, mini_msg.strip())
+                eventos_frescos = cargar_eventos()
+                ev_actual = next((e for e in eventos_frescos if e["titulo"] == titulo), None)
+                if ev_actual and debe_intervenir_ia(ev_actual.get("chat", [])):
+                    contexto   = " | ".join(m["texto"] for m in ev_actual["chat"][-4:] if m["tipo"] != "ia")
+                    comentario = groq_comentario_ia(titulo, categoria, contexto)
+                    agregar_mensaje_chat(eventos_frescos, titulo, "ia", "BetVision IA", comentario)
+                st.rerun()
+
+    st.markdown("---")
 
 # =========================================
 # FORMATO DE MILES (pesos colombianos)
@@ -495,6 +768,7 @@ class Evento:
         self.creador     = creador
         self.categoria   = "General"
         self.link        = ""
+        self.chat = []
 
     def actualizar_temperatura(self):
         total = len(self.apuestas_si) + len(self.apuestas_no)
@@ -527,7 +801,8 @@ class Evento:
             "activo":      self.activo,
             "creador":     self.creador,
             "categoria":   self.categoria,
-            "link":        self.link
+            "link":        self.link,
+            "chat":        self.chat 
         }
 
     @classmethod
@@ -544,6 +819,7 @@ class Evento:
         e.activo      = datos["activo"]
         e.categoria   = datos.get("categoria", "General")
         e.link        = datos.get("link", "")
+        e.chat        =datos.get("chat", [])
         return e
 
 # =========================================
@@ -963,7 +1239,7 @@ else:
     # =====================================
     # APOSTAR
     # =====================================
-
+    render_live_chat(evento_data, eventos_actuales, st.session_state.usuario_actual)
     st.markdown('<div class="section-title">Realizar apuesta</div>', unsafe_allow_html=True)
 
     if usuario_obj.ya_aposto(evento_obj.titulo):
@@ -984,7 +1260,7 @@ else:
         except:
             if monto_texto:
                 st.caption("⚠️ Ingresa solo números, ej: 10.000")
-
+                
         col1, col2 = st.columns(2)
 
         with col1:
@@ -1003,9 +1279,19 @@ else:
                             ev.update(evento_obj.a_dict())
                             break
                     guardar_eventos(eventos_actuales)
+                    msg_sistema = f"{usuario_obj.nombre} apostó {fmt(monto)} al SÍ"
+                    agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "sistema", "sistema", msg_sistema)
+                    eventos_actuales = cargar_eventos()
+                    respuesta = random.choice(_RESPUESTAS_SI)
+                    agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "ia", "BetVision IA", respuesta)
+                    eventos_actuales = cargar_eventos()
+                    ev_fresco = next((e for e in eventos_actuales if e["titulo"] == evento_obj.titulo), None)
+                    if ev_fresco and debe_intervenir_ia(ev_fresco.get("chat", [])):
+                        contexto   = " | ".join(m["texto"] for m in ev_fresco["chat"][-5:] if m["tipo"] != "ia")
+                        comentario = groq_comentario_ia(evento_obj.titulo, evento_obj.categoria, contexto)
+                        agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "ia", "BetVision IA", comentario)
                     st.success(f"¡Apuesta de {fmt(monto)} al SÍ registrada!")
                     st.rerun()
-
         with col2:
             if st.button(f"❌ Apostar NO — {pct_no}%", use_container_width=True):
                 if not monto_valido:
@@ -1022,5 +1308,16 @@ else:
                             ev.update(evento_obj.a_dict())
                             break
                     guardar_eventos(eventos_actuales)
+                    msg_sistema = f"{usuario_obj.nombre} apostó {fmt(monto)} al NO"
+                    agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "sistema", "sistema", msg_sistema)
+                    eventos_actuales = cargar_eventos()
+                    respuesta = random.choice(_RESPUESTAS_NO)
+                    agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "ia", "BetVision IA", respuesta)
+                    eventos_actuales = cargar_eventos()
+                    ev_fresco = next((e for e in eventos_actuales if e["titulo"] == evento_obj.titulo), None)
+                    if ev_fresco and debe_intervenir_ia(ev_fresco.get("chat", [])):
+                        contexto   = " | ".join(m["texto"] for m in ev_fresco["chat"][-5:] if m["tipo"] != "ia")
+                        comentario = groq_comentario_ia(evento_obj.titulo, evento_obj.categoria, contexto)
+                        agregar_mensaje_chat(eventos_actuales, evento_obj.titulo, "ia", "BetVision IA", comentario)
                     st.success(f"¡Apuesta de {fmt(monto)} al NO registrada!")
                     st.rerun()
